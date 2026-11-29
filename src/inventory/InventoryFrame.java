@@ -1,57 +1,72 @@
 package inventory;
 
+// Importing the main dashboard frame
 import main.MainDashboard;
+// Importing Swing components
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.table.DefaultTableModel;
+
+// Importing AWT components for layouts and styling
 import java.awt.*;
 
 public class InventoryFrame extends JFrame {
-    
-    //Text field for inventory data
+
+    // Text fields used to enter food information
     private JTextField txtFoodName;
     private JTextField txtQuantity;
     private JTextField txtExpiryDate;
-    
-    //Dropdown list for food categories
+
+    // Drop-down box used to select a food category
     private JComboBox<String> cmbCategory;
 
-    //Table to display inventory items
+    // Inventory table and its model
     private JTable inventoryTable;
-    
-    //Constructor
+    private DefaultTableModel tableModel;
+
+    // Counter used to generate item IDs
+    private int itemId = 1;
+
+    // Constructor for InventoryFrame
     public InventoryFrame() {
 
-        //Frame settings
+        // Configure frame settings
         setTitle("Smart Food Inventory System - Inventory Management");
         setSize(1000, 600);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLayout(new BorderLayout());
 
-        //Header
+        // Header section
         JPanel headerPanel = new JPanel();
-        headerPanel.setBackground(new Color(46,125,50));
+
+        // Set header background colour
+        headerPanel.setBackground(new Color(46, 125, 50));
 
         JLabel lblTitle = new JLabel("Food Inventory Management");
 
+        // Styling title label
         lblTitle.setForeground(Color.WHITE);
-        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 22));
-
+        lblTitle.setFont(new Font(
+                "Segoe UI",
+                Font.BOLD,
+                22
+        ));
         headerPanel.add(lblTitle);
-
         add(headerPanel, BorderLayout.NORTH);
-
-        //Form panel on the left side
+        // Form Panel
         JPanel formPanel = new JPanel();
+        // Create a grid layout for labels,
+        // text fields and buttons
         formPanel.setLayout(new GridLayout(11,1,5,5));
         formPanel.setBorder(new EmptyBorder(20,20,20,20));
 
-        //Create text fields
+        // Create text fields
         txtFoodName = new JTextField();
         txtQuantity = new JTextField();
         txtExpiryDate = new JTextField();
-           
-        //Create category dropdown menu
+
+        // Create category combo box
         cmbCategory = new JComboBox<>(new String[]{
                 "Fruit",
                 "Vegetables",
@@ -60,41 +75,35 @@ public class InventoryFrame extends JFrame {
                 "Drinks"
         });
 
-        //Add labels and input fields
+        // Add labels and fields to form
         formPanel.add(new JLabel("Food Name"));
         formPanel.add(txtFoodName);
-
+        
         formPanel.add(new JLabel("Category"));
         formPanel.add(cmbCategory);
-
+        
         formPanel.add(new JLabel("Quantity"));
         formPanel.add(txtQuantity);
-
+        
         formPanel.add(new JLabel("Expiry Date"));
         formPanel.add(txtExpiryDate);
 
-        //Buttons for inventory operations
+        // Create buttons
         JButton btnAdd = new JButton("Add Item");
         JButton btnUpdate = new JButton("Update Item");
         JButton btnDelete = new JButton("Delete Item");
         JButton btnBack = new JButton("Back");
-        
-        
-        btnBack.addActionListener(e ->{
-            dispose();
-            //Opens main page once back is clicked
-            new MainDashboard().setVisible(true);
-        });
-        
-        //for button to show on panel
+
+        // Add buttons to panel
         formPanel.add(btnAdd);
         formPanel.add(btnUpdate);
         formPanel.add(btnDelete);
         formPanel.add(btnBack);
-        add(formPanel, BorderLayout.WEST);
 
-        //Inventory table
-        //Defining table column names
+        add(formPanel, BorderLayout.WEST);
+        // Inventory Table
+
+        // Define column names
         String[] columns = {
                 "ID",
                 "Food Name",
@@ -104,28 +113,117 @@ public class InventoryFrame extends JFrame {
                 "Status"
         };
 
-        //Create an empty table
-        inventoryTable = new JTable(
-                new Object[][]{},
-                columns
-        );
+        // Create table model
+        tableModel = new DefaultTableModel(columns, 0);
 
-        //Add table inside a scroll pane
+        // Create table using the model
+        inventoryTable = new JTable(tableModel);
+
+        // Set row height
         inventoryTable.setRowHeight(25);
-        JScrollPane scrollPane =
-                new JScrollPane(inventoryTable);
 
+        // Add table to scroll pane
+        JScrollPane scrollPane = new JScrollPane(inventoryTable);
         add(scrollPane, BorderLayout.CENTER);
         
-        //Footer
+        // Footer Section
         JPanel footerPanel = new JPanel();
-
-        JLabel lblFooter = new JLabel(
-           "Inventory Module - GUI Prototype"
-        );
-
+        JLabel lblFooter = new JLabel("Inventory Module - GUI Prototype");
         footerPanel.add(lblFooter);
-
         add(footerPanel, BorderLayout.SOUTH);
+        
+        // Add item button
+        btnAdd.addActionListener(e -> {
+            
+            // Retrieve values from input fields
+            String foodName = txtFoodName.getText();
+            String category = cmbCategory.getSelectedItem().toString();
+            String quantity = txtQuantity.getText();
+            String expiryDate = txtExpiryDate.getText();
+
+            // Check if any fields are empty
+            if (foodName.isEmpty()
+                    || quantity.isEmpty()
+                    || expiryDate.isEmpty()) {
+                JOptionPane.showMessageDialog(this,"Please fill all fields.");
+                return;
+            }
+
+            // Add new row to table
+            tableModel.addRow(new Object[]{
+                    itemId++,
+                    foodName,
+                    category,
+                    quantity,
+                    expiryDate,
+                    "Available"
+            });
+
+            // Clear form fields
+            clearFields();
+        });
+        // Update item button
+        btnUpdate.addActionListener(e -> {
+            // Get selected table row
+            int row = inventoryTable.getSelectedRow();
+            // Ensure a row is selected
+            if (row == -1) {
+                JOptionPane.showMessageDialog(this,"Select a row first.");
+                return;
+            }
+
+            // Update selected row data
+            tableModel.setValueAt(txtFoodName.getText(),row,1);
+            tableModel.setValueAt(cmbCategory.getSelectedItem(),row,2);
+            tableModel.setValueAt(txtQuantity.getText(),row,3);
+            tableModel.setValueAt(txtExpiryDate.getText(),row,4);
+
+            JOptionPane.showMessageDialog(this,"Item Updated Successfully!");
+            clearFields();
+        });
+
+        // Delete item button
+        btnDelete.addActionListener(e -> {
+            // Get selected row
+            int row = inventoryTable.getSelectedRow();
+            // Ensure a row is selected first
+            if (row == -1) {
+                JOptionPane.showMessageDialog(this,"Select a row first.");
+                return;
+            }
+            // Remove selected row
+            tableModel.removeRow(row);
+            JOptionPane.showMessageDialog(this,"Item Deleted Successfully!");
+            clearFields();
+        });
+        
+        // Table row selection
+        inventoryTable.getSelectionModel().addListSelectionListener(e -> {int row = inventoryTable.getSelectedRow();
+                    // Load selected row data
+                    // into text fields
+                    if (row != -1) {
+                        txtFoodName.setText(tableModel.getValueAt(row,1).toString());
+                        cmbCategory.setSelectedItem(tableModel.getValueAt(row,2));
+                        txtQuantity.setText(tableModel.getValueAt(row,3).toString());
+                        txtExpiryDate.setText(tableModel.getValueAt(row,4).toString());
+                    }
+                });
+        
+        //Back button
+        btnBack.addActionListener(e -> {
+            // Close current frame
+            dispose();
+            // Open dashboard
+            new MainDashboard().setVisible(true);
+        });
+    }
+
+    // Method used to clear all input fields
+    private void clearFields() {
+        txtFoodName.setText("");
+        txtQuantity.setText("");
+        txtExpiryDate.setText("");
+        cmbCategory.setSelectedIndex(0);
+        inventoryTable.clearSelection();
     }
 }
