@@ -4,19 +4,60 @@
  */
 package reminders;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.io.IOException;
+import java.text.ParseException;
+import java.util.UUID;
+import javax.swing.JOptionPane;
+
 /**
- *
+ * Allows users to create food expiry reminders.
+ * Validates user input, creates reminder objects
+ * and saves them to a file.
  * @author emoshiogweomokhudu
  */
 public class CreateReminder extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(CreateReminder.class.getName());
+    
+    // Accesses the shared reminder manager to store reminder objects
+    private final ReminderManager manager = ReminderDashboard.getManager();
+    
+    // Accesses the user's saved reminder preferences
+    private final ReminderPreferences preferences = ReminderDashboard.getPreferences();
 
     /**
      * Creates new form CreateReminder
      */
     public CreateReminder() {
         initComponents();
+        
+        // Loads previously saved reminders and preferences
+        boolean loaded = ReminderDashboard.loadReminderData(this);
+        
+         // Applies the user's default reminder days
+        spnDaysBeforeExpiry.setValue(
+        preferences.getDefaultReminderDays());
+        
+        // Prevents saving if existing data could not be loaded
+        btnSaveReminder.setEnabled(loaded);
+    }
+    
+    // Clears the form after a reminder has been successfully saved
+    private void clearForm(){
+        
+        TFFoodItemId.setText("");
+        TFFoodName.setText("");
+        TFExpiryDate.setText("");
+        
+        // Resets the reminder type to the first option
+        cmbReminderType.setSelectedIndex(0);
+        
+        // Restores the user's default reminder days
+        spnDaysBeforeExpiry.setValue(
+        preferences.getDefaultReminderDays());
+        
     }
 
     /**
@@ -44,7 +85,12 @@ public class CreateReminder extends javax.swing.JFrame {
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
 
-        lblCreateReminderTitle.setText("Create Reminder ");
+        lblCreateReminderTitle.setBackground(new java.awt.Color(46, 125, 50));
+        lblCreateReminderTitle.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
+        lblCreateReminderTitle.setForeground(new java.awt.Color(255, 255, 255));
+        lblCreateReminderTitle.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblCreateReminderTitle.setText("SDG 12: Create Expiry Reminder");
+        lblCreateReminderTitle.setOpaque(true);
 
         lblFoodItemId.setText("Food Item ID");
 
@@ -56,13 +102,22 @@ public class CreateReminder extends javax.swing.JFrame {
 
         lblDaysBeforeExpiry.setText("Days Before Expiry");
 
+        btnSaveReminder.setBackground(new java.awt.Color(56, 142, 60));
+        btnSaveReminder.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
+        btnSaveReminder.setForeground(new java.awt.Color(255, 255, 255));
         btnSaveReminder.setText("Save Reminder");
+        btnSaveReminder.setOpaque(true);
         btnSaveReminder.addActionListener(this::btnSaveReminderActionPerformed);
 
-        btnBack.setText("Back");
+        btnBack.setBackground(new java.awt.Color(198, 40, 40));
+        btnBack.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
+        btnBack.setForeground(new java.awt.Color(255, 255, 255));
+        btnBack.setText("Back to Reminder Dashboard");
+        btnBack.setOpaque(true);
         btnBack.addActionListener(this::btnBackActionPerformed);
 
-        cmbReminderType.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Expiry Reminder", "Custom Reminder" }));
+        cmbReminderType.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Expiry Reminder", "Urgent Reminder" }));
+        cmbReminderType.setToolTipText("");
 
         spnDaysBeforeExpiry.setModel(new javax.swing.SpinnerNumberModel(3, 0, 365, 1));
 
@@ -74,34 +129,32 @@ public class CreateReminder extends javax.swing.JFrame {
                 .addGap(40, 40, 40)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(layout.createSequentialGroup()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(lblExpiryDate)
-                            .addComponent(lblFoodName))
-                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                    .addGroup(layout.createSequentialGroup()
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
                             .addComponent(TFFoodItemId, javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(TFFoodName, javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(TFExpiryDate, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(lblCreateReminderTitle, javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(lblDaysBeforeExpiry, javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(lblReminderType, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(cmbReminderType, javax.swing.GroupLayout.Alignment.LEADING, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addGroup(javax.swing.GroupLayout.Alignment.LEADING, layout.createSequentialGroup()
-                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                    .addComponent(lblFoodItemId)
-                                    .addComponent(btnSaveReminder, javax.swing.GroupLayout.PREFERRED_SIZE, 158, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 103, Short.MAX_VALUE)
-                                .addComponent(btnBack, javax.swing.GroupLayout.PREFERRED_SIZE, 154, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(cmbReminderType, javax.swing.GroupLayout.Alignment.LEADING, 0, 415, Short.MAX_VALUE)
                             .addComponent(spnDaysBeforeExpiry))
-                        .addGap(0, 93, Short.MAX_VALUE))))
+                        .addGap(0, 25, Short.MAX_VALUE))
+                    .addGroup(layout.createSequentialGroup()
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(layout.createSequentialGroup()
+                                .addComponent(btnSaveReminder, javax.swing.GroupLayout.PREFERRED_SIZE, 149, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(61, 61, 61)
+                                .addComponent(btnBack))
+                            .addComponent(lblExpiryDate)
+                            .addComponent(lblFoodName)
+                            .addComponent(lblFoodItemId))
+                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
+            .addComponent(lblCreateReminderTitle, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGap(14, 14, 14)
-                .addComponent(lblCreateReminderTitle)
-                .addGap(27, 27, 27)
+                .addComponent(lblCreateReminderTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 70, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(lblFoodItemId)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addComponent(TFFoodItemId, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -123,25 +176,187 @@ public class CreateReminder extends javax.swing.JFrame {
                 .addComponent(spnDaysBeforeExpiry, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(28, 28, 28)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(btnSaveReminder, javax.swing.GroupLayout.PREFERRED_SIZE, 63, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(btnBack, javax.swing.GroupLayout.PREFERRED_SIZE, 63, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(68, Short.MAX_VALUE))
+                    .addComponent(btnSaveReminder, javax.swing.GroupLayout.PREFERRED_SIZE, 47, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnBack, javax.swing.GroupLayout.PREFERRED_SIZE, 47, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
-        // TODO add your handling code here:
+       
         ReminderDashboard dashboard = new ReminderDashboard();
         dashboard.setVisible(true);
+        
+       
         this.dispose();
     }//GEN-LAST:event_btnBackActionPerformed
 
     private void btnSaveReminderActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSaveReminderActionPerformed
-        // TODO add your handling code here:
+       
+        // Handles the creation, validation and saving of a new reminde
+        try{
+            // Retrieves the food information entered by the user
+
+            String foodItemId = TFFoodItemId.getText().trim();
+            
+            String foodName = TFFoodName.getText().trim();
+            
+            String expiryInput = TFExpiryDate.getText().trim();
+            
+             // Retrieves the selected reminder type
+            String reminderType = (String) cmbReminderType.getSelectedItem();
+            
+             // Validates that all required fields have been completed
+            if(foodItemId.isEmpty()
+                    || foodName.isEmpty()
+                    || expiryInput.isEmpty()){
+                JOptionPane.showMessageDialog(
+                this,
+                "Please complete all the fields.",
+                "Missing Information",
+                JOptionPane.WARNING_MESSAGE);
+                
+                return;
+            }
+            // Converts the entered expiry date into a LocalDate object
+            LocalDate expiryDate = LocalDate.parse(expiryInput);
+            
+            // Automatically obtains today's date from the computer
+            LocalDate createdDate = LocalDate.now();
+            
+            // Ensures the latest spinner value is retrieved
+            spnDaysBeforeExpiry.commitEdit();
+            
+            int daysBeforeExpiry = (Integer) spnDaysBeforeExpiry.getValue();
+            
+            // Validates that the reminder days are within the allowed range
+            if (daysBeforeExpiry < 0 || daysBeforeExpiry > 365){
+                
+                JOptionPane.showMessageDialog(
+                this,
+                "Reminder days must be between 0 and 365.");
+                
+                return;
+            }
+            // Generates a reminder ID using a randomly generated UUID
+            String reminderId = "R-" +
+                    UUID.randomUUID().toString()
+                    .substring(0, 8).toUpperCase();
+            
+        // Uses the parent Reminder class to support different
+        // reminder subclasses, demonstrating polymorphism
+            Reminder reminder;
+            
+            // Creates an UrgentReminder object if urgent is selected
+            if ("Urgent Reminder".equals(reminderType)){
+                
+                reminder = new UrgentReminder(
+                reminderId,
+                foodItemId,
+                foodName,
+                expiryDate,
+                createdDate,
+                daysBeforeExpiry);
+            
+            // Creates an ExpiryReminder object if expiry is selected
+            }else if ("Expiry Reminder".equals(reminderType)){
+                
+                reminder = new ExpiryReminder(
+                reminderId,
+                foodItemId,
+                foodName,
+                expiryDate,
+                createdDate,
+                daysBeforeExpiry);
+            
+            }else{
+                // Handles an invalid reminder type
+                JOptionPane.showMessageDialog(
+                this,
+                "Please select a valid reminder type.");
+                
+                return;
+            }
+            
+            // ADD: Adds the new reminder object to the shared ArrayList
+            if (!manager.addReminder(reminder)){
+                
+                JOptionPane.showMessageDialog(
+                this,
+                "Unable to add reminder");
+                
+                return;
+            }
+            
+            try{
+                 // FILE WRITING: Saves the reminder to permanent storage
+                ReminderDashboard.saveReminderData();
+            
+            }catch (IOException ex){
+                
+                // Removes the reminder from the ArrayList if saving fails
+                manager.deleteReminder(reminderId);
+                
+                // Displays an error message if file writing fails
+                 JOptionPane.showMessageDialog(
+                    this,
+                    "Unable to save reminder data.\n"
+                    + ex.getMessage(),
+                    "File Error",
+                    JOptionPane.ERROR_MESSAGE);
+                 
+                 return;
+            }
+            
+             // Displays a confirmation message containing
+        // the successfully created reminder's information
+            JOptionPane.showMessageDialog(
+            this,
+            "Reminder saved successfully!\n\n"
+            + "Reminder ID: " + reminderId
+            + "\nFood: " + foodName
+            + "\nExpiry Date: " + expiryDate
+            + "\nCreated Date: " + createdDate
+            + "\nReminder Date: "
+            + reminder.getReminderDate()
+            + "\nStatus: " + reminder.getStatus(),
+            "Reminder Created",
+            JOptionPane.INFORMATION_MESSAGE);
+            
+            // Clears the input fields after successful saving
+            clearForm();
+            
+        } catch (DateTimeParseException ex){
+            
+            // Handles invalid dates and incorrect date formats
+            JOptionPane.showMessageDialog(
+            this,
+            "Invalid expiry date.\n"
+            + "Please use YYYY-MM-DD.",
+            "Invalid Date",
+            JOptionPane.ERROR_MESSAGE);
+            
+        }catch (ParseException ex){
+            // Handles invalid numerical input from the spinner
+            JOptionPane.showMessageDialog(
+            this,
+            "Please enter a valid number of reminder days.",
+            "Invalid Input",
+            JOptionPane.ERROR_MESSAGE);
+            
+        }catch (IllegalArgumentException ex){
+            // Handles invalid reminder information
+            JOptionPane.showMessageDialog(
+            this,
+            ex.getMessage(),
+            "Invalid Input",
+            JOptionPane.ERROR_MESSAGE);
+        }
         
     }//GEN-LAST:event_btnSaveReminderActionPerformed
+
 
     /**
      * @param args the command line arguments
@@ -154,7 +369,7 @@ public class CreateReminder extends javax.swing.JFrame {
          */
         try {
             for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
+                if ("Metal".equals(info.getName())) {
                     javax.swing.UIManager.setLookAndFeel(info.getClassName());
                     break;
                 }

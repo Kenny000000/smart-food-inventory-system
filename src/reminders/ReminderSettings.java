@@ -4,20 +4,62 @@
  */
 package reminders;
 
+import java.io.IOException;
+import java.text.ParseException;
+import javax.swing.JOptionPane;
+
 /**
- *
+ * Allows users to customise their reminder preferences.
+ * Controls default reminder days, urgent reminder priority
+ * and the preferred reminder view.
  * @author emoshiogweomokhudu
  */
 public class ReminderSettings extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(ReminderSettings.class.getName());
-
+     
+    // Accesses the shared reminder preferences
+    private final ReminderPreferences preferences = ReminderDashboard.getPreferences();
     /**
      * Creates new form ReminderSettings
      */
     public ReminderSettings() {
         initComponents();
+        
+        // Loads previously saved reminders and preferences
+        boolean loaded = ReminderDashboard.loadReminderData(this);
+        
+        // Displays saved settings if the data was loaded successfully
+        if(loaded){
+            displaySettings();
+        }
+        
+        // Disables the settings controls if data could not be loaded
+        // Prevents the user from overwriting existing saved data
+        spnDefaultReminderDays.setEnabled(loaded);
+        chkPrioritiseUrgent.setEnabled(loaded);
+        cmbDefaultReminderView.setEnabled(loaded);
+        btnSaveSettings.setEnabled(loaded);
     }
+    
+    // Displays the user's saved preferences in the settings form
+    private void displaySettings(){
+        
+        // Displays the saved default number of reminder days
+        spnDefaultReminderDays.setValue(
+        preferences.getDefaultReminderDays());
+        
+        // Restores the user's urgent reminder priority preference
+        chkPrioritiseUrgent.setSelected(
+        preferences.isPrioritiseUrgent());
+        
+        // Displays the user's preferred reminder view
+        cmbDefaultReminderView.setSelectedItem(
+        preferences.getDefaultReminderView());
+        
+         
+  
+}
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -40,15 +82,30 @@ public class ReminderSettings extends javax.swing.JFrame {
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
 
-        lblSettingsTitle.setText("Reminder Settings");
+        lblSettingsTitle.setBackground(new java.awt.Color(46, 125, 50));
+        lblSettingsTitle.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
+        lblSettingsTitle.setForeground(new java.awt.Color(255, 255, 255));
+        lblSettingsTitle.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblSettingsTitle.setText("SDG 12: Reminder Settings");
+        lblSettingsTitle.setOpaque(true);
+        lblSettingsTitle.setRequestFocusEnabled(false);
 
         lblDefaultReminderDays.setText("Default Reminder Days");
 
-        lblPrioritiseUrgent.setText("Priortise urgent reminders");
+        lblPrioritiseUrgent.setText("Prioritise urgent reminders");
 
-        btnSaveSettings.setText("Save Settings");
+        chkPrioritiseUrgent.addActionListener(this::chkPrioritiseUrgentActionPerformed);
 
-        btnBack.setText("Back");
+        btnSaveSettings.setBackground(new java.awt.Color(56, 142, 60));
+        btnSaveSettings.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
+        btnSaveSettings.setForeground(new java.awt.Color(255, 255, 255));
+        btnSaveSettings.setText("Settings Saved");
+        btnSaveSettings.addActionListener(this::btnSaveSettingsActionPerformed);
+
+        btnBack.setBackground(new java.awt.Color(198, 40, 40));
+        btnBack.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
+        btnBack.setForeground(new java.awt.Color(255, 255, 255));
+        btnBack.setText("Back to Reminder Dashboard");
         btnBack.addActionListener(this::btnBackActionPerformed);
 
         lblDefaultReminderView.setText("Default Reminder View");
@@ -62,59 +119,49 @@ public class ReminderSettings extends javax.swing.JFrame {
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGap(268, 268, 268)
-                .addComponent(lblSettingsTitle)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-            .addGroup(layout.createSequentialGroup()
+                .addGap(46, 46, 46)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                    .addComponent(cmbDefaultReminderView, javax.swing.GroupLayout.PREFERRED_SIZE, 471, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(cmbDefaultReminderView, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.PREFERRED_SIZE, 471, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
                         .addGroup(layout.createSequentialGroup()
-                            .addContainerGap()
-                            .addComponent(spnDefaultReminderDays, javax.swing.GroupLayout.PREFERRED_SIZE, 471, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGroup(javax.swing.GroupLayout.Alignment.LEADING, layout.createSequentialGroup()
-                            .addGap(46, 46, 46)
-                            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                            .addComponent(btnSaveSettings, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGap(112, 112, 112)
+                            .addComponent(btnBack))
+                        .addGroup(layout.createSequentialGroup()
+                            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                                 .addGroup(layout.createSequentialGroup()
-                                    .addComponent(btnSaveSettings, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                    .addGap(160, 160, 160)
-                                    .addComponent(btnBack, javax.swing.GroupLayout.PREFERRED_SIZE, 161, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                .addGroup(layout.createSequentialGroup()
-                                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                        .addGroup(layout.createSequentialGroup()
-                                            .addComponent(lblPrioritiseUrgent, javax.swing.GroupLayout.PREFERRED_SIZE, 176, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                            .addGap(18, 18, 18)
-                                            .addComponent(chkPrioritiseUrgent))
-                                        .addComponent(lblDefaultReminderView)
-                                        .addComponent(lblDefaultReminderDays))
-                                    .addGap(258, 258, 258))))))
-                .addGap(0, 170, Short.MAX_VALUE))
+                                    .addComponent(lblPrioritiseUrgent, javax.swing.GroupLayout.PREFERRED_SIZE, 176, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                    .addGap(18, 18, 18)
+                                    .addComponent(chkPrioritiseUrgent))
+                                .addComponent(lblDefaultReminderView)
+                                .addComponent(lblDefaultReminderDays))
+                            .addGap(258, 258, 258))
+                        .addComponent(spnDefaultReminderDays, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.PREFERRED_SIZE, 471, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addGap(0, 63, Short.MAX_VALUE))
+            .addComponent(lblSettingsTitle, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGap(17, 17, 17)
-                .addComponent(lblSettingsTitle)
-                .addGap(42, 42, 42)
-                .addComponent(lblDefaultReminderDays)
+                .addComponent(lblSettingsTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 69, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(lblDefaultReminderDays)
+                .addGap(18, 18, 18)
                 .addComponent(spnDefaultReminderDays, javax.swing.GroupLayout.PREFERRED_SIZE, 44, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(38, 38, 38)
+                .addGap(32, 32, 32)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(layout.createSequentialGroup()
                         .addComponent(lblPrioritiseUrgent, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addGap(54, 54, 54))
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(chkPrioritiseUrgent)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
-                .addComponent(lblDefaultReminderView)
+                        .addGap(38, 38, 38)
+                        .addComponent(lblDefaultReminderView))
+                    .addComponent(chkPrioritiseUrgent))
                 .addGap(18, 18, 18)
                 .addComponent(cmbDefaultReminderView, javax.swing.GroupLayout.PREFERRED_SIZE, 44, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(65, 65, 65)
+                .addGap(55, 55, 55)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(btnSaveSettings, javax.swing.GroupLayout.PREFERRED_SIZE, 66, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(btnBack, javax.swing.GroupLayout.PREFERRED_SIZE, 66, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(60, 60, 60))
+                    .addComponent(btnBack, javax.swing.GroupLayout.PREFERRED_SIZE, 66, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnSaveSettings, javax.swing.GroupLayout.PREFERRED_SIZE, 66, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(32, 32, 32))
         );
 
         pack();
@@ -127,6 +174,83 @@ public class ReminderSettings extends javax.swing.JFrame {
         this.dispose();
     }//GEN-LAST:event_btnBackActionPerformed
 
+    private void btnSaveSettingsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSaveSettingsActionPerformed
+      
+        
+        try{
+            
+            // Ensures the latest spinner value is retrieved
+            spnDefaultReminderDays.commitEdit();
+            
+            // Retrieves the default number of reminder days
+            int days = (Integer) spnDefaultReminderDays.getValue();
+            
+            // Checks whether the user wants urgent reminders prioritised
+            boolean prioritiseUrgent = chkPrioritiseUrgent.isSelected();
+            
+            // Retrieves the user's selected default reminder view
+            String defaultView = (String) cmbDefaultReminderView.getSelectedItem();
+            
+            // Updates and validates the default reminder days
+
+            preferences.setDefaultReminderDays(days);
+            
+            // Updates the urgent reminder priority preference
+            preferences.setPrioritiseUrgent(prioritiseUrgent);
+            
+            // Updates and validates the preferred reminder view
+            preferences.setDefaultReminderView(defaultView);
+            
+        // FILE WRITING: Saves the updated preferences to permanent storage
+        // Allows the settings to be restored when the application restarts
+            ReminderDashboard.saveReminderData();
+           
+            // Displays confirmation and details of the saved settings
+            JOptionPane.showMessageDialog(
+            this,
+            "Settings saved successfully!\n\n"
+            +"Default reminder days:" + days
+            +"\nPrioritise urgent reminders: "
+            +(prioritiseUrgent ? "Yes" : "No" )
+            +"\nDefault reminder view: " + defaultView,
+            "Setting Saved",
+            JOptionPane.INFORMATION_MESSAGE);
+            
+        } catch (ParseException ex){
+            
+             // Handles invalid numerical input from the spinner
+            JOptionPane.showMessageDialog(
+            this,
+            "Please enter a valid number of reminder days.",
+            "Invalid Input",
+            JOptionPane.ERROR_MESSAGE);
+            
+        } catch (IllegalArgumentException ex){
+            
+            // Handles invalid reminder preference values
+            JOptionPane.showMessageDialog(
+            this,
+            ex.getMessage(),
+            "Invalid Settings",
+            JOptionPane.ERROR_MESSAGE);
+            
+            
+        }catch (IOException ex){
+            
+            // Handles errors that occur when saving settings to the file
+            JOptionPane.showMessageDialog(
+            this,
+            "Unable to save settings.",
+            "File Error",
+            JOptionPane.ERROR_MESSAGE);
+            
+        }
+    }//GEN-LAST:event_btnSaveSettingsActionPerformed
+
+    private void chkPrioritiseUrgentActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_chkPrioritiseUrgentActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_chkPrioritiseUrgentActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -138,7 +262,7 @@ public class ReminderSettings extends javax.swing.JFrame {
          */
         try {
             for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
+                if ("Metal".equals(info.getName())) {
                     javax.swing.UIManager.setLookAndFeel(info.getClassName());
                     break;
                 }

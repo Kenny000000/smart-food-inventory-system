@@ -4,11 +4,25 @@
  */
 package reminders;
 
+import main.MainDashboard;
+import java.io.IOException;
+import java.util.ArrayList;
+import javax.swing.JOptionPane;
+
+
 /**
  *
  * @author emoshiogweomokhudu
  */
 public class ReminderDashboard extends javax.swing.JFrame {
+    
+    private static final ReminderManager manager = new ReminderManager();
+    
+    private static final ReminderPreferences preferences = new ReminderPreferences();
+    
+    private static final FileStorage storage = new ReminderStorage();
+    
+    private static boolean dataLoaded = false;
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(ReminderDashboard.class.getName());
 
@@ -17,7 +31,100 @@ public class ReminderDashboard extends javax.swing.JFrame {
      */
     public ReminderDashboard() {
         initComponents();
+        
+        loadReminderData(this);
+        
+        refreshReminderSummary();
     }
+        
+        public static ReminderManager getManager(){
+            return manager;
+        }
+        
+        public static ReminderPreferences getPreferences(){
+            return preferences;
+        }
+        public static void saveReminderData() throws IOException{
+           if (!dataLoaded){
+               throw new IOException("Saved data has been loaded successfully. ");
+           } 
+           storage.save(manager, preferences);
+        }
+        
+        public static boolean loadReminderData(
+        java.awt.Component parent){
+            
+            if(!dataLoaded){
+                try{
+                    storage.load(manager, preferences);
+                    
+                    dataLoaded = true;
+                }catch (IOException ex){
+                    
+                    JOptionPane.showMessageDialog(
+                    parent,
+                    "Unable to load reminder data.\n"
+                    + ex.getMessage(),
+                    "File Error",
+                    JOptionPane.ERROR_MESSAGE);
+                    
+                    return false;
+                }
+            }
+            return true;
+        }
+        
+        
+        private void refreshReminderSummary(){
+            
+            if(!dataLoaded){
+                lblReminderSummary.setText("Unable to load data");
+                return;
+            }
+            
+            ArrayList<Reminder> dueReminders = manager.getDueReminders();
+            
+            if (preferences.isPrioritiseUrgent()){
+                
+                dueReminders.sort((first, second) ->
+                Integer.compare(
+                second.getPriority(),
+                first.getPriority()));
+            }
+            int totalAlerts = dueReminders.size();
+            
+            if (totalAlerts == 0){
+                
+                lblReminderSummary.setText("No expiry alerts");
+                
+                lblReminderSummary.setForeground(
+                new java.awt.Color(34, 139, 34));
+                
+                lblReminderSummary.setToolTipText(null);
+                
+                
+            }else{
+                lblReminderSummary.setText(
+                "Expiry alerts:" + totalAlerts);
+                
+                lblReminderSummary.setForeground(
+                java.awt.Color.RED);
+                
+                StringBuilder messages = new StringBuilder();
+                
+                for (Reminder reminder : dueReminders){
+                    
+                    messages.append(reminder.getAlertMessage());
+                    messages.append("|");
+                }
+                lblReminderSummary.setToolTipText(
+                messages.toString());
+                
+            }
+            
+            
+        }
+        
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -28,93 +135,96 @@ public class ReminderDashboard extends javax.swing.JFrame {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        jPanel2 = new javax.swing.JPanel();
-        jPanel1 = new javax.swing.JPanel();
         lblDashboardTitle = new javax.swing.JLabel();
         btnCreateReminder = new javax.swing.JButton();
         btnViewReminders = new javax.swing.JButton();
         btnBackMainMenu = new javax.swing.JButton();
         btnReminderSettings = new javax.swing.JButton();
         lblDashboardDescription = new javax.swing.JLabel();
-
-        javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
-        jPanel2.setLayout(jPanel2Layout);
-        jPanel2Layout.setHorizontalGroup(
-            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 100, Short.MAX_VALUE)
-        );
-        jPanel2Layout.setVerticalGroup(
-            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 100, Short.MAX_VALUE)
-        );
-
-        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
-        jPanel1.setLayout(jPanel1Layout);
-        jPanel1Layout.setHorizontalGroup(
-            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 292, Short.MAX_VALUE)
-        );
-        jPanel1Layout.setVerticalGroup(
-            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 100, Short.MAX_VALUE)
-        );
+        lblReminderSummary = new javax.swing.JLabel();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setTitle("Smart Food Inventory System - Expiry Alerts & Reminders");
+        setResizable(false);
 
-        lblDashboardTitle.setText("Reminder Dashboard");
+        lblDashboardTitle.setBackground(new java.awt.Color(46, 125, 50));
+        lblDashboardTitle.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        lblDashboardTitle.setForeground(new java.awt.Color(255, 255, 255));
+        lblDashboardTitle.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblDashboardTitle.setText("Expiry Alerts & Reminders ");
+        lblDashboardTitle.setToolTipText("");
+        lblDashboardTitle.setOpaque(true);
 
+        btnCreateReminder.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
         btnCreateReminder.setText("Create Reminder");
+        btnCreateReminder.setFocusPainted(false);
         btnCreateReminder.addActionListener(this::btnCreateReminderActionPerformed);
 
+        btnViewReminders.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
         btnViewReminders.setText("View & Search Reminders");
+        btnViewReminders.setFocusPainted(false);
+        btnViewReminders.setFocusTraversalPolicyProvider(true);
         btnViewReminders.addActionListener(this::btnViewRemindersActionPerformed);
 
-        btnBackMainMenu.setText("Back Main Menu");
+        btnBackMainMenu.setBackground(new java.awt.Color(255, 205, 210));
+        btnBackMainMenu.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
+        btnBackMainMenu.setText("Back to Main Menu");
+        btnBackMainMenu.setToolTipText("");
+        btnBackMainMenu.setFocusPainted(false);
+        btnBackMainMenu.setOpaque(true);
         btnBackMainMenu.addActionListener(this::btnBackMainMenuActionPerformed);
 
+        btnReminderSettings.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
         btnReminderSettings.setText("Reminder Settings");
+        btnReminderSettings.setFocusPainted(false);
         btnReminderSettings.addActionListener(this::btnReminderSettingsActionPerformed);
 
+        lblDashboardDescription.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
         lblDashboardDescription.setText("Manage your food expiry reminders");
+
+        lblReminderSummary.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
+        lblReminderSummary.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblReminderSummary.setText("Checking expiry reminders...");
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(lblDashboardTitle, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addGroup(layout.createSequentialGroup()
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(layout.createSequentialGroup()
                         .addGap(203, 203, 203)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(btnReminderSettings, javax.swing.GroupLayout.PREFERRED_SIZE, 259, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(btnBackMainMenu, javax.swing.GroupLayout.PREFERRED_SIZE, 259, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addGroup(layout.createSequentialGroup()
-                                .addGap(21, 21, 21)
-                                .addComponent(lblDashboardDescription))
-                            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                .addComponent(btnViewReminders, javax.swing.GroupLayout.PREFERRED_SIZE, 259, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addComponent(btnCreateReminder, javax.swing.GroupLayout.PREFERRED_SIZE, 259, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                        .addComponent(lblDashboardDescription))
                     .addGroup(layout.createSequentialGroup()
-                        .addGap(270, 270, 270)
-                        .addComponent(lblDashboardTitle)))
-                .addContainerGap(235, Short.MAX_VALUE))
+                        .addGap(225, 225, 225)
+                        .addComponent(lblReminderSummary, javax.swing.GroupLayout.PREFERRED_SIZE, 200, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(74, 74, 74)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                            .addComponent(btnCreateReminder, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(btnReminderSettings, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(btnViewReminders, javax.swing.GroupLayout.DEFAULT_SIZE, 481, Short.MAX_VALUE)
+                            .addComponent(btnBackMainMenu, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
+                .addContainerGap(95, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGap(21, 21, 21)
-                .addComponent(lblDashboardTitle)
-                .addGap(56, 56, 56)
+                .addComponent(lblDashboardTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 70, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(23, 23, 23)
                 .addComponent(lblDashboardDescription)
                 .addGap(18, 18, 18)
-                .addComponent(btnCreateReminder, javax.swing.GroupLayout.PREFERRED_SIZE, 78, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(lblReminderSummary)
+                .addGap(44, 44, 44)
+                .addComponent(btnCreateReminder, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(18, 18, 18)
-                .addComponent(btnViewReminders, javax.swing.GroupLayout.PREFERRED_SIZE, 78, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 17, Short.MAX_VALUE)
-                .addComponent(btnReminderSettings, javax.swing.GroupLayout.PREFERRED_SIZE, 77, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(btnViewReminders, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(18, 18, 18)
-                .addComponent(btnBackMainMenu, javax.swing.GroupLayout.PREFERRED_SIZE, 77, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(63, 63, 63))
+                .addComponent(btnReminderSettings, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(18, 18, 18)
+                .addComponent(btnBackMainMenu, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(35, Short.MAX_VALUE))
         );
 
         pack();
@@ -129,9 +239,10 @@ public class ReminderDashboard extends javax.swing.JFrame {
 
     private void btnBackMainMenuActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackMainMenuActionPerformed
         // TODO add your handling code here:
-        main.MainDashboard dashboard = new main.MainDashboard();
-        dashboard.setVisible(true);
-        this.dispose();
+       MainDashboard mainMenu = new MainDashboard();
+       mainMenu.setVisible(true);
+       
+       this.dispose();
        
         
     }//GEN-LAST:event_btnBackMainMenuActionPerformed
@@ -163,7 +274,7 @@ public class ReminderDashboard extends javax.swing.JFrame {
          */
         try {
             for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
+                if ("Metal".equals(info.getName())) {
                     javax.swing.UIManager.setLookAndFeel(info.getClassName());
                     break;
                 }
@@ -182,9 +293,8 @@ public class ReminderDashboard extends javax.swing.JFrame {
     private javax.swing.JButton btnCreateReminder;
     private javax.swing.JButton btnReminderSettings;
     private javax.swing.JButton btnViewReminders;
-    private javax.swing.JPanel jPanel1;
-    private javax.swing.JPanel jPanel2;
     private javax.swing.JLabel lblDashboardDescription;
     private javax.swing.JLabel lblDashboardTitle;
+    private javax.swing.JLabel lblReminderSummary;
     // End of variables declaration//GEN-END:variables
 }
