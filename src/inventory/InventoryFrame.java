@@ -274,15 +274,34 @@ public class InventoryFrame extends JFrame {
 
         // Delete item button
         btnDelete.addActionListener(e -> {
-            // Get selected row
+
             int row = inventoryTable.getSelectedRow();
-            // Ensure a row is selected first
             if (row == -1) {
                 JOptionPane.showMessageDialog(this,"Select a row first.");
                 return;
             }
-            // Remove selected row
-            tableModel.removeRow(row);
+            
+            FoodData.inventoryItems.remove(row);
+           
+            // Renumber IDs
+            resetItemIds();
+            
+            // Refresh table
+            tableModel.setRowCount(0);
+            
+            for (InventoryItem item : FoodData.inventoryItems) {
+                tableModel.addRow(new Object[]{
+                    item.getId(),
+                    item.getFoodName(),
+                    item.getCategory(),
+                    item.getQuantity(),
+                    item.getExpiryDate(),
+                    item.getStatus()
+                });
+            }
+            
+            saveAllItemsToFile();
+            
             JOptionPane.showMessageDialog(this,"Item Deleted Successfully!");
             clearFields();
         });
@@ -328,6 +347,7 @@ public class InventoryFrame extends JFrame {
         }
     }
     
+    //used when adding new item
     private void saveItemToFile(InventoryItem item) {    
         try (BufferedWriter writer =
            new BufferedWriter(new FileWriter("inventory.txt", true))) {
@@ -345,22 +365,42 @@ public class InventoryFrame extends JFrame {
             e.printStackTrace();
         }
     }
+    
+    //this is used after updating and deleting inventory items
+    private void saveAllItemsToFile() {
+        try (BufferedWriter writer =
+                new BufferedWriter(new FileWriter("inventory.txt"))) {
+            for (InventoryItem item : FoodData.inventoryItems) {
+                writer.write(
+                    item.getId() + "," +
+                    item.getFoodName() + "," +
+                    item.getCategory() + "," +
+                    item.getQuantity() + "," +
+                    item.getExpiryDate() + "," +
+                    item.getStatus()
+                );
+                writer.newLine();
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
 
     private void loadInventoryFromFile() {
         try (BufferedReader reader =
-                new BufferedReader(new FileReader("inventory.txt"))) {
+            new BufferedReader(new FileReader("inventory.txt"))) {
             String line;
             while ((line = reader.readLine()) != null) {
 
                 String[] data = line.split(",");
 
                 InventoryItem item = new InventoryItem(
-                        Integer.parseInt(data[0]),
-                        data[1],
-                        data[2],
-                        Integer.parseInt(data[3]),
-                        data[4],
-                        getStatus(Integer.parseInt(data[3]))
+                    Integer.parseInt(data[0]),
+                    data[1],
+                    data[2],
+                    Integer.parseInt(data[3]),
+                    data[4],
+                    getStatus(Integer.parseInt(data[3]))
                 );
 
                 FoodData.inventoryItems.add(item);
@@ -381,5 +421,18 @@ public class InventoryFrame extends JFrame {
         } catch (IOException e) {
             // File doesn't exist yet
         }
+    }
+    
+    /**
+    * Reassigns IDs so they remain sequential after
+    * items are deleted.
+    */
+    private void resetItemIds() {
+        int newId = 1;
+        for (InventoryItem item : FoodData.inventoryItems) {
+            item.setId(newId);
+            newId++;
+        }
+        itemId = newId;
     }
 }
