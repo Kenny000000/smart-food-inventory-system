@@ -8,6 +8,11 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
+//date imports
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+
 // Importing AWT components for layouts and styling
 import java.awt.*;
 import java.io.BufferedReader;
@@ -15,10 +20,11 @@ import java.io.BufferedWriter;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import model.InventoryItem;
 
 public class InventoryFrame extends JFrame {
 
-    // Text fields used to enter food information
+    // Text fields for entering food information
     private JTextField txtFoodName;
     private JTextField txtQuantity;
     private JTextField txtExpiryDate;
@@ -53,15 +59,13 @@ public class InventoryFrame extends JFrame {
 
         // Styling title label
         lblTitle.setForeground(Color.WHITE);
-        lblTitle.setFont(new Font(
-                "Segoe UI",
-                Font.BOLD,
-                22
-        ));
+        lblTitle.setFont(new Font("Segoe UI",Font.BOLD,22));
         headerPanel.add(lblTitle);
         add(headerPanel, BorderLayout.NORTH);
+        
         // Form Panel
         JPanel formPanel = new JPanel();
+        
         // Create a grid layout for labels,
         // text fields and buttons
         formPanel.setLayout(new GridLayout(11,1,5,5));
@@ -74,11 +78,11 @@ public class InventoryFrame extends JFrame {
 
         // Create category combo box
         cmbCategory = new JComboBox<>(new String[]{
-                "Fruit",
-                "Vegetables",
-                "Dairy",
-                "Meat",
-                "Drinks"
+            "Fruit",
+            "Vegetables",
+            "Dairy",
+            "Meat",
+            "Drinks"
         });
 
         // Add labels and fields to form
@@ -91,7 +95,7 @@ public class InventoryFrame extends JFrame {
         formPanel.add(new JLabel("Quantity"));
         formPanel.add(txtQuantity);
         
-        formPanel.add(new JLabel("Expiry Date"));
+        formPanel.add(new JLabel("Expiry Date (yyyy/MM/dd)"));
         formPanel.add(txtExpiryDate);
 
         // Create buttons
@@ -105,18 +109,17 @@ public class InventoryFrame extends JFrame {
         formPanel.add(btnUpdate);
         formPanel.add(btnDelete);
         formPanel.add(btnBack);
-
         add(formPanel, BorderLayout.WEST);
+        
         // Inventory Table
-
         // Define column names
         String[] columns = {
-                "ID",
-                "Food Name",
-                "Category",
-                "Quantity",
-                "Expiry Date",
-                "Status"
+            "ID",
+            "Food Name",
+            "Category",
+            "Quantity",
+            "Expiry Date",
+            "Status"
         };
 
         // Create table model
@@ -126,11 +129,8 @@ public class InventoryFrame extends JFrame {
         inventoryTable = new JTable(tableModel) {
             @Override
             public Component prepareRenderer(javax.swing.table.TableCellRenderer renderer,int row,int column) {
-
                 Component c = super.prepareRenderer(renderer, row, column);
-
                 String status = getValueAt(row, 5).toString();
-
                 if (status.equals("Available")) {
                     c.setBackground(new Color(200, 255, 200)); // Green
                 }
@@ -143,11 +143,9 @@ public class InventoryFrame extends JFrame {
                 else {
                     c.setBackground(Color.WHITE);
                 }
-
                 return c;
             }
         };
-        inventoryTable.setAutoCreateRowSorter(true);
 
         // Load saved inventory items
         loadInventoryFromFile();
@@ -167,16 +165,24 @@ public class InventoryFrame extends JFrame {
         
         // Add item button
         btnAdd.addActionListener(e -> {
-            
             // Retrieve values from input fields
             String foodName = txtFoodName.getText();
             String category = cmbCategory.getSelectedItem().toString();
             String quantity = txtQuantity.getText();
             String expiryDate = txtExpiryDate.getText();
-
+            
             // Check if any fields are empty
             if (foodName.isEmpty()|| quantity.isEmpty()|| expiryDate.isEmpty()) {
                 JOptionPane.showMessageDialog(this,"Please fill all fields.");
+                return;
+            }
+            
+            //Expiry date if empty
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
+            try {
+                LocalDate.parse(expiryDate, formatter);
+            } catch (DateTimeParseException ex) {
+                JOptionPane.showMessageDialog(this,"Please enter date as yyyy/MM/dd");
                 return;
             }
         
@@ -184,55 +190,83 @@ public class InventoryFrame extends JFrame {
         //Create new object
         int qty;
         try {
-            qty = Integer.parseInt(quantity);
+            qty = Integer.parseInt(txtQuantity.getText());
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this,"Please enter a valid quantity.");
             return;
         }
+        
         if (qty < 0) {
-            JOptionPane.showMessageDialog(this,
-                    "Quantity cannot be negative.");
+            JOptionPane.showMessageDialog(this,"Quantity cannot be negative.");
             return;
         }
-        Object[] newItem = {
+        
+        InventoryItem item = new InventoryItem(
             itemId++,
             foodName,
             category,
             qty,
             expiryDate,
             getStatus(qty)
-        };
-        // Add to table
-        tableModel.addRow(newItem);
+        );
 
-        // Add to shared list
-        FoodData.inventoryItems.add(newItem);
-        
+        tableModel.addRow(new Object[]{
+            item.getId(),
+            item.getFoodName(),
+            item.getCategory(),
+            item.getQuantity(),
+            item.getExpiryDate(),
+            item.getStatus()
+        });
 
-        // Save to inventory.txt
-        saveItemToFile(newItem);
+        FoodData.inventoryItems.add(item);
+        saveItemToFile(item);
         
         // Clear form fields
         clearFields();
         });
+        
         // Update item button
         btnUpdate.addActionListener(e -> {
-            // Get selected table row
             int row = inventoryTable.getSelectedRow();
-            // Ensure a row is selected
             if (row == -1) {
                 JOptionPane.showMessageDialog(this,"Select a row first.");
                 return;
             }
+            int qty;
+            try {
+                qty = Integer.parseInt(txtQuantity.getText());
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this,"Please enter a valid quantity.");
+                return;
+            }
+            if (qty < 0) {
+                JOptionPane.showMessageDialog(this,"Quantity cannot be negative.");
+                return;
+            }
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
+            try {
+                LocalDate.parse(txtExpiryDate.getText(), formatter);
+            } catch (DateTimeParseException ex) {
+                JOptionPane.showMessageDialog(this,"Please enter date as yyyy/MM/dd");
+                return;
+            }
 
-            // Update selected row data
-            int qty = Integer.parseInt(txtQuantity.getText());
-            
-            tableModel.setValueAt(txtFoodName.getText(), row, 1);
-            tableModel.setValueAt(cmbCategory.getSelectedItem(), row, 2);
-            tableModel.setValueAt(qty, row, 3);
-            tableModel.setValueAt(txtExpiryDate.getText(), row, 4);
-            tableModel.setValueAt(getStatus(qty), row, 5);
+            // Update object in FoodData
+            InventoryItem item = FoodData.inventoryItems.get(row);
+
+            item.setFoodName(txtFoodName.getText());
+            item.setCategory(cmbCategory.getSelectedItem().toString());
+            item.setQuantity(qty);
+            item.setExpiryDate(txtExpiryDate.getText());
+            item.setStatus(getStatus(qty));
+
+            // Update table
+            tableModel.setValueAt(item.getFoodName(), row, 1);
+            tableModel.setValueAt(item.getCategory(), row, 2);
+            tableModel.setValueAt(item.getQuantity(), row, 3);
+            tableModel.setValueAt(item.getExpiryDate(), row, 4);
+            tableModel.setValueAt(item.getStatus(), row, 5);
 
             JOptionPane.showMessageDialog(this,"Item Updated Successfully!");
             clearFields();
@@ -255,15 +289,15 @@ public class InventoryFrame extends JFrame {
         
         // Table row selection
         inventoryTable.getSelectionModel().addListSelectionListener(e -> {int row = inventoryTable.getSelectedRow();
-                    // Load selected row data
-                    // into text fields
-                    if (row != -1) {
-                        txtFoodName.setText(tableModel.getValueAt(row,1).toString());
-                        cmbCategory.setSelectedItem(tableModel.getValueAt(row,2));
-                        txtQuantity.setText(tableModel.getValueAt(row,3).toString());
-                        txtExpiryDate.setText(tableModel.getValueAt(row,4).toString());
-                    }
-                });
+            // Load selected row data
+            // into text fields
+            if (row != -1) {
+                txtFoodName.setText(tableModel.getValueAt(row,1).toString());
+                cmbCategory.setSelectedItem(tableModel.getValueAt(row,2));
+                txtQuantity.setText(tableModel.getValueAt(row,3).toString());
+                txtExpiryDate.setText(tableModel.getValueAt(row,4).toString());
+            }
+        });
         
         //Back button
         btnBack.addActionListener(e -> {
@@ -282,6 +316,8 @@ public class InventoryFrame extends JFrame {
         cmbCategory.setSelectedIndex(0);
         inventoryTable.clearSelection();
     }
+    
+    //Checks status
     private String getStatus(int quantity) {
         if (quantity <= 0) {
             return "Not Available";
@@ -291,23 +327,20 @@ public class InventoryFrame extends JFrame {
             return "Available";
         }
     }
-    private void saveItemToFile(Object[] item) {
-
+    
+    private void saveItemToFile(InventoryItem item) {    
         try (BufferedWriter writer =
-                new BufferedWriter(new FileWriter("inventory.txt", true))) {
-
-            writer.write(
-                    item[0] + "," +
-                    item[1] + "," +
-                    item[2] + "," +
-                    item[3] + "," +
-                    item[4] + "," +
-                    item[5]
-            );
-
+           new BufferedWriter(new FileWriter("inventory.txt", true))) {
+           writer.write(
+                item.getId() + "," +
+                item.getFoodName() + "," +
+                item.getCategory() + "," +
+                item.getQuantity() + "," +
+                item.getExpiryDate() + "," +
+                item.getStatus()
+                );
             writer.newLine();
-            System.out.println("Saved: " + item[1]);
-
+            System.out.println("Saved: " + item.getFoodName());
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -321,16 +354,28 @@ public class InventoryFrame extends JFrame {
 
                 String[] data = line.split(",");
 
-                int qty = Integer.parseInt(data[3]);
-                data[5] = getStatus(qty);
+                InventoryItem item = new InventoryItem(
+                        Integer.parseInt(data[0]),
+                        data[1],
+                        data[2],
+                        Integer.parseInt(data[3]),
+                        data[4],
+                        getStatus(Integer.parseInt(data[3]))
+                );
 
-                tableModel.addRow(data);
-                FoodData.inventoryItems.add(data);
+                FoodData.inventoryItems.add(item);
 
-                int currentId = Integer.parseInt(data[0]);
+                tableModel.addRow(new Object[]{
+                        item.getId(),
+                        item.getFoodName(),
+                        item.getCategory(),
+                        item.getQuantity(),
+                        item.getExpiryDate(),
+                        item.getStatus()
+                });
 
-                if (currentId >= itemId) {
-                    itemId = currentId + 1;
+                if (item.getId() >= itemId) {
+                    itemId = item.getId() + 1;
                 }
             }
         } catch (IOException e) {

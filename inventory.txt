@@ -3,3 +3,8 @@
 3,Milk,Dairy,0,08/12/2026,Available
 4,Chicken Breast,Meat,5,15/12/2026,Available
 5,Lettuce,Vegetables,4,09/12/2026,Available
+6,Apple,Fruit,15,2026/12/05,Available
+7,Milk,Dairy,3,2026/12/10,Low Stock
+8,Chicken Breast,Meat,0,2026/12/08,Not Available
+9,Carrot,Vegetables,8,2026/12/20,Available
+10,Orange,Drinks,2,2026/12/18,Low Stock
