@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.text.ParseException;
 import java.util.UUID;
 import javax.swing.JOptionPane;
+import model.FoodData;
+import java.util.ArrayList;
 
 /**
  * Allows users to create food expiry reminders.
@@ -26,6 +28,8 @@ public class CreateReminder extends javax.swing.JFrame {
     
     // Accesses the user's saved reminder preferences
     private final ReminderPreferences preferences = ReminderDashboard.getPreferences();
+    
+    private final ArrayList<Object[]> availableItems = new ArrayList<>();
 
     /**
      * Creates new form CreateReminder
@@ -42,6 +46,8 @@ public class CreateReminder extends javax.swing.JFrame {
         
         // Prevents saving if existing data could not be loaded
         btnSaveReminder.setEnabled(loaded);
+        
+        loadInventoryItems();
     }
     
     // Clears the form after a reminder has been successfully saved
@@ -53,12 +59,39 @@ public class CreateReminder extends javax.swing.JFrame {
         
         // Resets the reminder type to the first option
         cmbReminderType.setSelectedIndex(0);
+       
         
         // Restores the user's default reminder days
         spnDaysBeforeExpiry.setValue(
         preferences.getDefaultReminderDays());
         
+        cmbInventoryItems.setSelectedIndex(0);
+        
     }
+    
+    private void loadInventoryItems(){
+        
+        availableItems.clear();
+        cmbInventoryItems.removeAllItems();
+        
+        cmbInventoryItems.addItem("Select a food item");
+        
+        for (Object[] item : FoodData.inventoryItems){
+            
+            if (item != null && item.length >= 5){
+            
+            availableItems.add(item);
+            
+            cmbInventoryItems.addItem(
+                    item[0] + " - " + item[1]
+            
+            );
+            
+        }
+        }
+    }
+    
+    
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -82,6 +115,8 @@ public class CreateReminder extends javax.swing.JFrame {
         TFExpiryDate = new javax.swing.JTextField();
         cmbReminderType = new javax.swing.JComboBox<>();
         spnDaysBeforeExpiry = new javax.swing.JSpinner();
+        cmbInventoryItems = new javax.swing.JComboBox<>();
+        jLabel1 = new javax.swing.JLabel();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
 
@@ -121,64 +156,75 @@ public class CreateReminder extends javax.swing.JFrame {
 
         spnDaysBeforeExpiry.setModel(new javax.swing.SpinnerNumberModel(3, 0, 365, 1));
 
+        cmbInventoryItems.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Select a food item" }));
+        cmbInventoryItems.setToolTipText("");
+        cmbInventoryItems.addActionListener(this::cmbInventoryItemsActionPerformed);
+
+        jLabel1.setText("Select Food from Inventory");
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(lblCreateReminderTitle, javax.swing.GroupLayout.DEFAULT_SIZE, 480, Short.MAX_VALUE)
             .addGroup(layout.createSequentialGroup()
-                .addGap(40, 40, 40)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
                     .addGroup(layout.createSequentialGroup()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                            .addComponent(TFFoodItemId, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(TFFoodName, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(TFExpiryDate, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(lblDaysBeforeExpiry, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(lblReminderType, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(cmbReminderType, javax.swing.GroupLayout.Alignment.LEADING, 0, 415, Short.MAX_VALUE)
-                            .addComponent(spnDaysBeforeExpiry))
-                        .addGap(0, 25, Short.MAX_VALUE))
-                    .addGroup(layout.createSequentialGroup()
+                        .addGap(40, 40, 40)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(layout.createSequentialGroup()
-                                .addComponent(btnSaveReminder, javax.swing.GroupLayout.PREFERRED_SIZE, 149, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(61, 61, 61)
-                                .addComponent(btnBack))
-                            .addComponent(lblExpiryDate)
-                            .addComponent(lblFoodName)
-                            .addComponent(lblFoodItemId))
-                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
-            .addComponent(lblCreateReminderTitle, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(jLabel1)
+                            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                                .addComponent(lblExpiryDate)
+                                .addComponent(TFFoodItemId)
+                                .addComponent(TFFoodName)
+                                .addComponent(TFExpiryDate)
+                                .addComponent(lblDaysBeforeExpiry)
+                                .addComponent(lblReminderType)
+                                .addComponent(cmbReminderType, 0, 415, Short.MAX_VALUE)
+                                .addComponent(spnDaysBeforeExpiry, javax.swing.GroupLayout.Alignment.TRAILING)
+                                .addComponent(lblFoodName)
+                                .addComponent(lblFoodItemId)
+                                .addComponent(cmbInventoryItems, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(24, 24, 24)
+                        .addComponent(btnSaveReminder, javax.swing.GroupLayout.PREFERRED_SIZE, 149, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 73, Short.MAX_VALUE)
+                        .addComponent(btnBack)))
+                .addGap(0, 0, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
                 .addComponent(lblCreateReminderTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 70, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 11, Short.MAX_VALUE)
+                .addComponent(jLabel1)
+                .addGap(18, 18, 18)
+                .addComponent(cmbInventoryItems, javax.swing.GroupLayout.PREFERRED_SIZE, 42, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(18, 18, 18)
                 .addComponent(lblFoodItemId)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGap(18, 18, 18)
                 .addComponent(TFFoodItemId, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(18, 18, 18)
                 .addComponent(lblFoodName)
-                .addGap(16, 16, 16)
+                .addGap(18, 18, 18)
                 .addComponent(TFFoodName, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGap(18, 18, 18)
                 .addComponent(lblExpiryDate)
                 .addGap(18, 18, 18)
                 .addComponent(TFExpiryDate, javax.swing.GroupLayout.PREFERRED_SIZE, 38, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGap(18, 18, 18)
                 .addComponent(lblReminderType)
                 .addGap(18, 18, 18)
                 .addComponent(cmbReminderType, javax.swing.GroupLayout.PREFERRED_SIZE, 42, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGap(18, 18, 18)
                 .addComponent(lblDaysBeforeExpiry)
                 .addGap(18, 18, 18)
                 .addComponent(spnDaysBeforeExpiry, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(28, 28, 28)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(btnSaveReminder, javax.swing.GroupLayout.PREFERRED_SIZE, 47, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(btnBack, javax.swing.GroupLayout.PREFERRED_SIZE, 47, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addGap(18, 18, 18)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addComponent(btnBack, javax.swing.GroupLayout.DEFAULT_SIZE, 47, Short.MAX_VALUE)
+                    .addComponent(btnSaveReminder, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addContainerGap())
         );
 
         pack();
@@ -357,6 +403,25 @@ public class CreateReminder extends javax.swing.JFrame {
         
     }//GEN-LAST:event_btnSaveReminderActionPerformed
 
+    private void cmbInventoryItemsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbInventoryItemsActionPerformed
+        int index = cmbInventoryItems.getSelectedIndex() - 1;
+        
+        if (index < 0 || index >= availableItems.size()){
+            return;
+        }
+        
+        Object[] selectedItem = availableItems.get(index);
+        
+        TFFoodItemId.setText(
+                String.valueOf(selectedItem[0]));
+        
+        TFFoodName.setText(
+                String.valueOf(selectedItem[1]));
+        
+        TFExpiryDate.setText(
+                String.valueOf(selectedItem[4]));
+    }//GEN-LAST:event_cmbInventoryItemsActionPerformed
+
 
     /**
      * @param args the command line arguments
@@ -389,7 +454,9 @@ public class CreateReminder extends javax.swing.JFrame {
     private javax.swing.JTextField TFFoodName;
     private javax.swing.JButton btnBack;
     private javax.swing.JButton btnSaveReminder;
+    private javax.swing.JComboBox<String> cmbInventoryItems;
     private javax.swing.JComboBox<String> cmbReminderType;
+    private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel lblCreateReminderTitle;
     private javax.swing.JLabel lblDaysBeforeExpiry;
     private javax.swing.JLabel lblExpiryDate;
