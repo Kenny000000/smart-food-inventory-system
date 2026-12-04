@@ -123,7 +123,31 @@ public class InventoryFrame extends JFrame {
         tableModel = new DefaultTableModel(columns, 0);
 
         // Create table using the model
-        inventoryTable = new JTable(tableModel);
+        inventoryTable = new JTable(tableModel) {
+            @Override
+            public Component prepareRenderer(javax.swing.table.TableCellRenderer renderer,int row,int column) {
+
+                Component c = super.prepareRenderer(renderer, row, column);
+
+                String status = getValueAt(row, 5).toString();
+
+                if (status.equals("Available")) {
+                    c.setBackground(new Color(200, 255, 200)); // Green
+                }
+                else if (status.equals("Low Stock")) {
+                    c.setBackground(new Color(255, 255, 150)); // Yellow
+                }
+                else if (status.equals("Not Available")) {
+                    c.setBackground(new Color(255, 180, 180)); // Red
+                }
+                else {
+                    c.setBackground(Color.WHITE);
+                }
+
+                return c;
+            }
+        };
+        inventoryTable.setAutoCreateRowSorter(true);
 
         // Load saved inventory items
         loadInventoryFromFile();
@@ -151,32 +175,43 @@ public class InventoryFrame extends JFrame {
             String expiryDate = txtExpiryDate.getText();
 
             // Check if any fields are empty
-            if (foodName.isEmpty()
-                    || quantity.isEmpty()
-                    || expiryDate.isEmpty()) {
+            if (foodName.isEmpty()|| quantity.isEmpty()|| expiryDate.isEmpty()) {
                 JOptionPane.showMessageDialog(this,"Please fill all fields.");
                 return;
             }
-
-        // Create inventory item
+        
+        
+        //Create new object
+        int qty;
+        try {
+            qty = Integer.parseInt(quantity);
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this,"Please enter a valid quantity.");
+            return;
+        }
+        if (qty < 0) {
+            JOptionPane.showMessageDialog(this,
+                    "Quantity cannot be negative.");
+            return;
+        }
         Object[] newItem = {
-                itemId++,
-                foodName,
-                category,
-                quantity,
-                expiryDate,
-                "Available"
+            itemId++,
+            foodName,
+            category,
+            qty,
+            expiryDate,
+            getStatus(qty)
         };
-
         // Add to table
         tableModel.addRow(newItem);
 
         // Add to shared list
         FoodData.inventoryItems.add(newItem);
+        
 
         // Save to inventory.txt
         saveItemToFile(newItem);
-
+        
         // Clear form fields
         clearFields();
         });
@@ -191,10 +226,13 @@ public class InventoryFrame extends JFrame {
             }
 
             // Update selected row data
-            tableModel.setValueAt(txtFoodName.getText(),row,1);
-            tableModel.setValueAt(cmbCategory.getSelectedItem(),row,2);
-            tableModel.setValueAt(txtQuantity.getText(),row,3);
-            tableModel.setValueAt(txtExpiryDate.getText(),row,4);
+            int qty = Integer.parseInt(txtQuantity.getText());
+            
+            tableModel.setValueAt(txtFoodName.getText(), row, 1);
+            tableModel.setValueAt(cmbCategory.getSelectedItem(), row, 2);
+            tableModel.setValueAt(qty, row, 3);
+            tableModel.setValueAt(txtExpiryDate.getText(), row, 4);
+            tableModel.setValueAt(getStatus(qty), row, 5);
 
             JOptionPane.showMessageDialog(this,"Item Updated Successfully!");
             clearFields();
@@ -244,6 +282,15 @@ public class InventoryFrame extends JFrame {
         cmbCategory.setSelectedIndex(0);
         inventoryTable.clearSelection();
     }
+    private String getStatus(int quantity) {
+        if (quantity <= 0) {
+            return "Not Available";
+        } else if (quantity <= 5) {
+            return "Low Stock";
+        } else {
+            return "Available";
+        }
+    }
     private void saveItemToFile(Object[] item) {
 
         try (BufferedWriter writer =
@@ -267,23 +314,27 @@ public class InventoryFrame extends JFrame {
     }
 
     private void loadInventoryFromFile() {
-
         try (BufferedReader reader =
-            new BufferedReader(new FileReader("inventory.txt"))) {
-        String line;
+                new BufferedReader(new FileReader("inventory.txt"))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
 
-        while ((line = reader.readLine()) != null) {
-            String[] data = line.split(",");
-            tableModel.addRow(data);
-            FoodData.inventoryItems.add(data);
-            int currentId = Integer.parseInt(data[0]);
-            if (currentId >= itemId) {
-                itemId = currentId + 1;
+                String[] data = line.split(",");
+
+                int qty = Integer.parseInt(data[3]);
+                data[5] = getStatus(qty);
+
+                tableModel.addRow(data);
+                FoodData.inventoryItems.add(data);
+
+                int currentId = Integer.parseInt(data[0]);
+
+                if (currentId >= itemId) {
+                    itemId = currentId + 1;
+                }
             }
+        } catch (IOException e) {
+            // File doesn't exist yet
         }
-
-    } catch (IOException e) {
-        // File doesn't exist yet
     }
-}
 }

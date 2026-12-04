@@ -1,1 +1,5 @@
 1,Apple,Fruit,4,12/4/2026,Available
+2,Banana,Fruit,6,10/12/2026,Available
+3,Milk,Dairy,0,08/12/2026,Available
+4,Chicken Breast,Meat,5,15/12/2026,Available
+5,Lettuce,Vegetables,4,09/12/2026,Available
