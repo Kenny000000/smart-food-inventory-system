@@ -2,6 +2,7 @@ package inventory;
 
 // Importing the main dashboard frame
 import main.MainDashboard;
+import model.FoodData;
 // Importing Swing components
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -9,6 +10,11 @@ import javax.swing.table.DefaultTableModel;
 
 // Importing AWT components for layouts and styling
 import java.awt.*;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
 
 public class InventoryFrame extends JFrame {
 
@@ -119,6 +125,9 @@ public class InventoryFrame extends JFrame {
         // Create table using the model
         inventoryTable = new JTable(tableModel);
 
+        // Load saved inventory items
+        loadInventoryFromFile();
+
         // Set row height
         inventoryTable.setRowHeight(25);
 
@@ -149,18 +158,27 @@ public class InventoryFrame extends JFrame {
                 return;
             }
 
-            // Add new row to table
-            tableModel.addRow(new Object[]{
-                    itemId++,
-                    foodName,
-                    category,
-                    quantity,
-                    expiryDate,
-                    "Available"
-            });
+        // Create inventory item
+        Object[] newItem = {
+                itemId++,
+                foodName,
+                category,
+                quantity,
+                expiryDate,
+                "Available"
+        };
 
-            // Clear form fields
-            clearFields();
+        // Add to table
+        tableModel.addRow(newItem);
+
+        // Add to shared list
+        FoodData.inventoryItems.add(newItem);
+
+        // Save to inventory.txt
+        saveItemToFile(newItem);
+
+        // Clear form fields
+        clearFields();
         });
         // Update item button
         btnUpdate.addActionListener(e -> {
@@ -226,4 +244,46 @@ public class InventoryFrame extends JFrame {
         cmbCategory.setSelectedIndex(0);
         inventoryTable.clearSelection();
     }
+    private void saveItemToFile(Object[] item) {
+
+        try (BufferedWriter writer =
+                new BufferedWriter(new FileWriter("inventory.txt", true))) {
+
+            writer.write(
+                    item[0] + "," +
+                    item[1] + "," +
+                    item[2] + "," +
+                    item[3] + "," +
+                    item[4] + "," +
+                    item[5]
+            );
+
+            writer.newLine();
+            System.out.println("Saved: " + item[1]);
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void loadInventoryFromFile() {
+
+        try (BufferedReader reader =
+            new BufferedReader(new FileReader("inventory.txt"))) {
+        String line;
+
+        while ((line = reader.readLine()) != null) {
+            String[] data = line.split(",");
+            tableModel.addRow(data);
+            FoodData.inventoryItems.add(data);
+            int currentId = Integer.parseInt(data[0]);
+            if (currentId >= itemId) {
+                itemId = currentId + 1;
+            }
+        }
+
+    } catch (IOException e) {
+        // File doesn't exist yet
+    }
+}
 }
