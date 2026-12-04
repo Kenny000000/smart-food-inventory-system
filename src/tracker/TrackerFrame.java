@@ -7,17 +7,22 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import model.FoodData;
+import model.InventoryItem;
 
 public class TrackerFrame extends JFrame {
     private JTextField txtItemName, txtAmount;
     private JComboBox<String> cbImpactType;
+    private JComboBox<InventoryItem> cmbInventoryItems;
     private JTable customTable;
     private DefaultTableModel tableModel;
     private JLabel lblStatus;
+    private int counter = 1;
 
     public TrackerFrame() {
         setTitle("Smart Food Waste & Saving Tracker - Hai Anh Unit");
-        setSize(750, 550);
+        setSize(750, 580);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
@@ -25,7 +30,7 @@ public class TrackerFrame extends JFrame {
         JPanel headerPanel = new JPanel(new BorderLayout());
         headerPanel.setBackground(new Color(46, 125, 50));
         headerPanel.setBorder(new EmptyBorder(15, 15, 15, 15));
-        
+
         JLabel lblTitle = new JLabel("SDG 12: Food Waste Reduction & Saving Tracker", JLabel.CENTER);
         lblTitle.setForeground(Color.WHITE);
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
@@ -35,8 +40,27 @@ public class TrackerFrame extends JFrame {
         JPanel mainPanel = new JPanel(new BorderLayout(10, 10));
         mainPanel.setBorder(new EmptyBorder(15, 15, 15, 15));
 
-        JPanel formGrid = new JPanel(new GridLayout(4, 2, 8, 8));
-        
+        JPanel formGrid = new JPanel(new GridLayout(5, 2, 8, 8));
+
+        formGrid.add(new JLabel("Import from Inventory:"));
+        JPanel inventoryRow = new JPanel(new BorderLayout(6, 0));
+        cmbInventoryItems = new JComboBox<>();
+        cmbInventoryItems.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof InventoryItem) {
+                    InventoryItem item = (InventoryItem) value;
+                    setText(item.getFoodName() + " (Qty: " + item.getQuantity() + ", Exp: " + item.getExpiryDate() + ")");
+                }
+                return this;
+            }
+        });
+        JButton btnSyncInventory = new JButton("Sync");
+        inventoryRow.add(cmbInventoryItems, BorderLayout.CENTER);
+        inventoryRow.add(btnSyncInventory, BorderLayout.EAST);
+        formGrid.add(inventoryRow);
+
         formGrid.add(new JLabel("Food / Ingredient Name:"));
         txtItemName = new JTextField();
         formGrid.add(txtItemName);
@@ -69,7 +93,7 @@ public class TrackerFrame extends JFrame {
         add(mainPanel, BorderLayout.CENTER);
 
         JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
-        
+
         JButton btnInsert = new JButton("Log Entry");
         JButton btnRemove = new JButton("Remove Selected");
         JButton btnSummary = new JButton("Generate Impact Report");
@@ -87,8 +111,22 @@ public class TrackerFrame extends JFrame {
 
         add(actionPanel, BorderLayout.SOUTH);
 
+        btnSyncInventory.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                loadInventoryItems();
+                lblStatus.setText(" Status: Synced items from shared Inventory.");
+            }
+        });
+
+        cmbInventoryItems.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                onInventoryItemSelected();
+            }
+        });
+
         btnInsert.addActionListener(new ActionListener() {
-            int counter = 1;
             @Override
             public void actionPerformed(ActionEvent e) {
                 String name = txtItemName.getText().trim();
@@ -129,8 +167,8 @@ public class TrackerFrame extends JFrame {
             @Override
             public void actionPerformed(ActionEvent e) {
                 int totalRows = tableModel.getRowCount();
-                JOptionPane.showMessageDialog(TrackerFrame.this, 
-                    "=== SUSTAINABILITY IMPACT REPORT ===\nTotal Tracked Entries: " + totalRows + "\nAligned with UN SDG 12 Goals.", 
+                JOptionPane.showMessageDialog(TrackerFrame.this,
+                    "=== SUSTAINABILITY IMPACT REPORT ===\nTotal Tracked Entries: " + totalRows + "\nAligned with UN SDG 12 Goals.",
                     "Impact Summary", JOptionPane.INFORMATION_MESSAGE);
             }
         });
@@ -141,6 +179,39 @@ public class TrackerFrame extends JFrame {
                 dispose();
             }
         });
+
+        loadInventoryItems();
+    }
+
+    private void loadInventoryItems() {
+        cmbInventoryItems.removeAllItems();
+        if (FoodData.inventoryItems == null) {
+            return;
+        }
+        for (InventoryItem item : FoodData.inventoryItems) {
+            cmbInventoryItems.addItem(item);
+        }
+    }
+
+    private void onInventoryItemSelected() {
+        InventoryItem selected = (InventoryItem) cmbInventoryItems.getSelectedItem();
+        if (selected == null) {
+            return;
+        }
+        txtItemName.setText(selected.getFoodName());
+        txtAmount.setText(String.valueOf(selected.getQuantity()));
+
+        try {
+            if (selected.getExpiryDate() != null && !selected.getExpiryDate().isBlank()) {
+                LocalDate exp = LocalDate.parse(selected.getExpiryDate().trim());
+                if (exp.isBefore(LocalDate.now())) {
+                    cbImpactType.setSelectedItem("Wasted Food");
+                } else {
+                    cbImpactType.setSelectedItem("Saved / Reused Food");
+                }
+            }
+        } catch (DateTimeParseException ignored) {
+        }
     }
 
     public static void main(String[] args) {
