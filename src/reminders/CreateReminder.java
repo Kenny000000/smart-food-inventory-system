@@ -12,6 +12,7 @@ import java.util.UUID;
 import javax.swing.JOptionPane;
 import model.FoodData;
 import java.util.ArrayList;
+import model.InventoryItem;
 
 /**
  * Allows users to create food expiry reminders.
@@ -29,7 +30,7 @@ public class CreateReminder extends javax.swing.JFrame {
     // Accesses the user's saved reminder preferences
     private final ReminderPreferences preferences = ReminderDashboard.getPreferences();
     
-    private final ArrayList<Object[]> availableItems = new ArrayList<>();
+    private final ArrayList<InventoryItem> availableItems = new ArrayList<>();
 
     /**
      * Creates new form CreateReminder
@@ -76,14 +77,14 @@ public class CreateReminder extends javax.swing.JFrame {
         
         cmbInventoryItems.addItem("Select a food item");
         
-        for (Object[] item : FoodData.inventoryItems){
+        for (InventoryItem item : FoodData.inventoryItems){
             
-            if (item != null && item.length >= 5){
+            if (item != null){
             
             availableItems.add(item);
             
             cmbInventoryItems.addItem(
-                    item[0] + " - " + item[1]
+                    item.getId() + " - " + item.getFoodName()
             
             );
             
@@ -410,16 +411,16 @@ public class CreateReminder extends javax.swing.JFrame {
             return;
         }
         
-        Object[] selectedItem = availableItems.get(index);
+        InventoryItem selectedItem = availableItems.get(index);
         
         TFFoodItemId.setText(
-                String.valueOf(selectedItem[0]));
+                String.valueOf(selectedItem.getId()));
         
         TFFoodName.setText(
-                String.valueOf(selectedItem[1]));
+                selectedItem.getFoodName());
         
         TFExpiryDate.setText(
-                String.valueOf(selectedItem[4]));
+                selectedItem.getExpiryDate().replace("/", "-"));
     }//GEN-LAST:event_cmbInventoryItemsActionPerformed
 
 
